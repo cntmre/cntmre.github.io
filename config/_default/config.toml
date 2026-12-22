@@ -2,6 +2,7 @@
 baseurl = "https://cntmre.github.io/"
 locale  = "en-us"
 title   = "Memo"
+copyright = "cntmre"
 timeZone = "Asia/Seoul"
 
 # Theme i18n support

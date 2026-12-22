@@ -1,4 +1,4 @@
-# memo (noun)
+# memo
 
 https://cntmre.github.io
 

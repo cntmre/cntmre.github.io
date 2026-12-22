@@ -19,7 +19,7 @@ SortBy              = "default"
 
 [sidebar]
     emoji    = ""
-    subtitle = "통계 · 금융 · 코딩"
+    subtitle = ""
     avatar   = "img/avatar.png"
 
 [article]
@@ -34,8 +34,8 @@ SortBy              = "default"
     homepage = [
         { type = "search" },
         { type = "archives", params = { limit = 5 } },
-        { type = "categories", params = { limit = 10 } },
-        { type = "tag-cloud", params = { limit = 10 } },
+        # { type = "categories", params = { limit = 10 } },
+        # { type = "tag-cloud", params = { limit = 10 } },
     ]
     page = [{ type = "toc" }]
 

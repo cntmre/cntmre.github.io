@@ -14,8 +14,8 @@ SortBy              = "default"
     customText = ""
 
 [dateFormat]
-    published   = "2006년 1월 2일"
-    lastUpdated = "2006년 1월 2일"
+    published   = "Jan 2, 2006"
+    lastUpdated = "Jan 2, 2006"
 
 [sidebar]
     emoji    = ""

@@ -1,5 +1,5 @@
 ---
-title: "검색"
+title: "Search"
 slug: "search"
 layout: "search"
 outputs:

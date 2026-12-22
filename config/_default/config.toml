@@ -1,12 +1,12 @@
 # Change baseurl before deploy
 baseurl = "https://cntmre.github.io/"
-locale  = "ko-kr"
-title   = "메모"
+locale  = "en-us"
+title   = "Memo"
 timeZone = "Asia/Seoul"
 
 # Theme i18n support
 # See all available values at https://github.com/CaiJimmy/hugo-theme-stack/tree/master/i18n
-defaultContentLanguage = "ko"
+defaultContentLanguage = "en"
 
 # Set hasCJKLanguage to true if DefaultContentLanguage is in [zh-cn ja ko]
 # This will make .Summary and .WordCount behave correctly for CJK languages.

@@ -1,7 +1,7 @@
 ---
 menu:
     main:
-        name: 홈
+        name: Home
         weight: 1
         params:
             icon: home

@@ -19,7 +19,8 @@ SortBy              = "default"
 
 [sidebar]
     emoji    = ""
-    subtitle = "plyanna"
+    subtitle = "something I was sure I'd remember."
+    nickname = "plyanna"
     avatar   = "img/avatar.jpg"
 
 [article]

@@ -11,6 +11,6 @@ menu:
             icon: user
 ---
 
-I'm sure this will be useful someday.
+I forget things. So I write them down.
 
-No idea when.
+I'm sure they'll be useful someday. No idea when.

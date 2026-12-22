@@ -25,3 +25,72 @@ body {
         flex-shrink: 0;
     }
 }
+
+.category-posts--list {
+    border-radius: var(--card-border-radius);
+    background-color: var(--card-background);
+    box-shadow: var(--shadow-l1);
+    overflow: hidden;
+
+    details:not(:last-child) {
+        border-bottom: 1.5px solid var(--card-separator-color);
+    }
+
+    summary {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        padding: 1.6rem 2.5rem;
+        font-size: 1.4rem;
+        cursor: pointer;
+        list-style: none;
+
+        &::-webkit-details-marker {
+            display: none;
+        }
+
+        &::before {
+            content: "›";
+            color: var(--card-text-color-tertiary);
+            transition: transform 0.2s ease;
+        }
+
+        .name {
+            flex: 1;
+            font-weight: bold;
+            color: var(--card-text-color-main);
+        }
+
+        .count {
+            color: var(--card-text-color-tertiary);
+        }
+    }
+
+    details[open] summary::before {
+        transform: rotate(90deg);
+    }
+
+    ul {
+        margin: 0;
+        padding: 0 0 1.2rem;
+        list-style: none;
+    }
+
+    li a {
+        display: block;
+        padding: 0.7rem 2.5rem 0.7rem 4.2rem;
+        font-size: 1.4rem;
+        line-height: 1.5;
+        color: var(--card-text-color-secondary);
+
+        &:hover {
+            color: var(--card-text-color-main);
+        }
+
+        &[aria-current] {
+            color: var(--card-text-color-main);
+            font-weight: bold;
+            box-shadow: inset 3px 0 0 var(--card-text-color-main);
+        }
+    }
+}

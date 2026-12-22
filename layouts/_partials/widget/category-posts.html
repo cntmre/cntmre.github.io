@@ -1,0 +1,35 @@
+{{- /* On a post: the posts in its categories. On the home page: every category with its posts. */ -}}
+{{- $page := .Context -}}
+{{- $terms := slice -}}
+{{- if $page.IsPage -}}
+    {{- $terms = $page.GetTerms "categories" -}}
+{{- else -}}
+    {{- range $page.Site.Taxonomies.categories.ByCount -}}
+        {{- $terms = $terms | append .Page -}}
+    {{- end -}}
+{{- end -}}
+{{- with $terms -}}
+    <section class="widget category-posts">
+        <div class="widget-icon">
+            {{ partial "helper/icon" "categories" }}
+        </div>
+        <h2 class="widget-title section-title">{{ T "widget.categoriesCloud.title" }}</h2>
+        <div class="category-posts--list">
+            {{ range $i, $term := . }}
+                <details {{ if or $page.IsPage (eq $i 0) }}open{{ end }}>
+                    <summary>
+                        <span class="name">{{ $term.LinkTitle }}</span>
+                        <span class="count">{{ len $term.RegularPages }}</span>
+                    </summary>
+                    <ul>
+                        {{ range $term.RegularPages.ByDate.Reverse }}
+                            <li>
+                                <a href="{{ .RelPermalink }}" {{ if eq . $page }}aria-current="page"{{ end }}>{{ .LinkTitle }}</a>
+                            </li>
+                        {{ end }}
+                    </ul>
+                </details>
+            {{ end }}
+        </div>
+    </section>
+{{- end -}}

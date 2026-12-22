@@ -38,11 +38,9 @@ SortBy              = "default"
 [widgets]
     homepage = [
         { type = "search" },
-        { type = "archives", params = { limit = 5 } },
-        # { type = "categories", params = { limit = 10 } },
-        # { type = "tag-cloud", params = { limit = 10 } },
+        { type = "category-posts" },
     ]
-    page = [{ type = "toc" }]
+    page = [{ type = "toc" }, { type = "category-posts" }]
 
 [opengraph.twitter]
     site = ""

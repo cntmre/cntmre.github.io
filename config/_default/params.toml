@@ -20,7 +20,11 @@ SortBy              = "default"
 [sidebar]
     emoji    = ""
     subtitle = "something I was sure I'd remember."
-    nickname = "plyanna"
+    taglines = [
+        "something I was sure I'd remember.",
+        "I'm sure this will be useful someday.",
+        "No idea when.",
+    ]
     avatar   = "img/avatar.jpg"
 
 [article]

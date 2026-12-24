@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>비스듬히 가면?</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#2f3136);--ink:light-dark(#22303d,#eef1f4);--soft:light-dark(#5b6875,#b6bec7);--line:light-dark(#d5dbe1,#555b63);
+--floor:light-dark(#8696a6,#8593a1);--plane:light-dark(#f0b429,#f2c14e);--up:light-dark(#c9184a,#ff7096);--flat:light-dark(#1769c2,#74b8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;overflow-x:clip;word-break:keep-all}
+#stage{position:relative;flex:1 0 280px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.panel{padding:4px 16px 18px;display:grid;justify-items:center;gap:12px;text-align:center}
+#say{margin:0;font-size:clamp(18px,3vw,22px);font-weight:600;line-height:1.35;min-height:1.35em}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button{font:inherit;font-weight:500;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+#side{min-width:9em;border:1.5px solid var(--ink);border-radius:22px;font-weight:600}
+#side:hover{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--flat);outline-offset:2px}
+small{font-size:13px;color:var(--soft)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" role="img" aria-label="비스듬한 걸음을 그래디언트 방향과 교선 방향으로 나눈 3D 그림. 그래디언트 방향으로 갈 때만 높이가 변한다."></canvas></div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div class="row"><button id="walk">나눠서 가 보기</button></div>
+<button id="side">옆에서 보기</button>
+<small>동그라미를 끌면 방향이 바뀌고, 빈 곳을 끌면 그림이 회전합니다.</small>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
+// 걸음 (a, b)를 화살표 쪽 a와 교선 쪽 b로 나눈다. w = 0~1은 화살표 쪽, 1~2는 교선 쪽으로 가는 중
+const K=.8,STEP=1.6,A=2.3,B=1.8,ZC=.92,WU=4.9,HU=3.7,OPEN={az:42,el:17};
+let S={t:48,w:2,...OPEN};
+let W=0,H=0,sc=1,drag=null,col={};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+
+// 블로그(같은 도메인)에 iframe으로 넣으면 부모 페이지의 밝은/어두운 모드를 따라간다
+try{const p=parent!==window&&parent.document.documentElement;
+  if(p){const sync=()=>{const v=parent.getComputedStyle(p).getPropertyValue('--card-background').trim();if(v)document.documentElement.style.setProperty('--bg',v);if(p.dataset.scheme)document.documentElement.dataset.theme=p.dataset.scheme;theme()};
+    const schemeWatch=new MutationObserver(sync);schemeWatch.observe(p,{attributes:true,attributeFilter:['data-scheme']});addEventListener('load',sync)}}catch(e){}
+function theme(){const e=document.createElement('i');document.body.append(e);
+  for(const k of['bg','ink','soft','line','floor','plane','up','flat']){e.style.color=`var(--${k})`;col[k]=getComputedStyle(e).color}e.remove();draw()}
+
+let ca,sa,ce,se;
+function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
+// 카메라 방향 (a,b,z) = (ce·sa, -ce·ca, se)
+const P=([a,b,z])=>{a-=A/2;z-=ZC;return[W/2+sc*(ca*a+sa*b),H/2-sc*(-se*sa*a+se*ca*b+ce*z)]};
+const F=(a,b)=>[a,b,0],T=(a,b)=>[a,b,K*a],at=t=>[STEP*Math.cos(t*R),STEP*Math.sin(t*R)];
+
+const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
+function line(ps,c,w,al=1,dash=[]){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.lineCap=dash.length?'butt':'round';g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=2.5;g.stroke()}
+function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle=ring;g.stroke()}
+function text(s,p,dx,dy,c,al='center'){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign=al;g.textBaseline='middle';
+  const w=g.measureText(s).width,o=al=='left'?0:al=='right'?w:w/2,x=Math.min(Math.max(q[0]+dx,o+8),W-w+o-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+const lowest=ps=>ps.sort((m,n)=>P(n)[1]-P(m)[1])[0];
+// 화살촉의 끝이 정확히 q에 닿는다 (길이를 막대와 비교해야 하므로)
+function arrow(p,q,c,w){const m=P(p),n=P(q),d=Math.hypot(n[0]-m[0],n[1]-m[1]);if(d<6)return;
+  const x=(n[0]-m[0])/d,y=(n[1]-m[1])/d,k=Math.min(d,w*2+8),h=k*.55,bx=n[0]-x*k,by=n[1]-y*k;
+  g.beginPath();g.moveTo(...m);g.lineTo(bx+x,by+y);g.strokeStyle=c;g.lineWidth=w;g.lineCap='butt';g.stroke();
+  g.beginPath();g.moveTo(...n);g.lineTo(bx-y*h,by+x*h);g.lineTo(bx+y*h,by-x*h);g.fillStyle=c;g.fill()}
+function planes(){const tilt=()=>poly([T(0,-B),T(A,-B),T(A,B),T(0,B)],col.plane,.5),floor=()=>poly([F(0,-B),F(A,-B),F(A,B),F(0,B)],col.floor,.3);
+  if(-K*ce*sa+se>0){floor();tilt()}else{tilt();floor()}
+  line([F(0,-B),F(0,B)],col.flat,6);
+  const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,2);
+  g.beginPath();g.moveTo(m[0],m[1]-9);g.lineTo(m[0]-5.5,m[1]+2);g.lineTo(m[0]+5.5,m[1]+2);g.fillStyle=col.soft;g.fill();text('z',t,0,-22,col.soft)}
+const isSide=()=>S.el<1.5&&Math.abs(S.az)<1.5;
+function names(){const side=isSide();text('교선',side?F(0,0):lowest([F(0,-B),F(0,B)]),0,24,col.flat);text('접평면',T(A,0),0,-20,col.ink);
+  text('xy평면',side?F(A,0):lowest([F(A,-B),F(A,B)]),0,side?24:18,col.soft);$('side').textContent=side?'비스듬히 보기':'옆에서 보기'}
+const anims={};
+function stop(k){cancelAnimationFrame(anims[k]);anims[k]=0}
+function go(key,to,ms,ease=1){stop(key);const from={},t0=performance.now();for(const k in to)from[k]=S[k];if(calm.matches)ms=0;
+  const f=n=>{const u=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1,e=ease?u*u*(3-2*u):u;for(const k in to)S[k]=u<1?from[k]+(to[k]-from[k])*e:to[k];
+    if(u<1)anims[key]=requestAnimationFrame(f);draw()};f(t0)}
+$('side').onclick=()=>{const back=isSide();S.az=((S.az+180)%360+360)%360-180;go('cam',back?OPEN:{az:0,el:0},1100)};
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function turn(x,y){S.az=drag.az+(x-drag.x)*.4;S.el=Math.min(75,Math.max(0,drag.el+(y-drag.y)*.3));if(Math.abs(S.az)<4&&S.el<4)S.az=S.el=0}
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab';draw()};
+
+function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
+  const[a,b]=at(S.t),x=a*Math.min(1,S.w),y=b*Math.max(0,S.w-1),z=K*x,side=isSide(),done=S.w>=2;
+  // 화살표 쪽으로만 간 자리와 실제로 간 자리의 높이가 같다는 것을 벽으로 보여준다
+  if(S.w>1&&Math.abs(y)>.02)poly([F(x,0),F(x,y),T(x,y),T(x,0)],col.up,.13);
+  arrow(F(0,0),F(A*.93,0),col.up,2);
+  line([F(0,0),F(x,0)],col.up,6);
+  if(S.w>1)line([F(x,0),F(x,y)],col.flat,5);
+  if(z>.02&&S.w>1)line([F(x,0),T(x,0)],col.up,3,.6);
+  if(done)line([F(0,0),F(a,b)],col.ink,4);
+  if(z>.02)line([F(x,y),T(x,y)],col.up,8);
+  dot(F(0,0),7,col.ink,col.bg);dot(F(x,y),11,col.bg,col.ink);dot(T(x,y),6,col.up,col.bg);
+  names();
+  if(!side)text('그래디언트 방향',F(A*.93,0),6,20,col.up);
+  if(z>.3)text('z 변화',[x,y,z/2],y>=0||side?12:-12,0,col.up,y>=0||side?'left':'right');
+  $('say').textContent=done?(a<.04?'교선 방향으로만 가서 높이가 그대로다':'그래디언트 방향으로 간 만큼만 올라간다'):S.w<=1?'그래디언트 방향으로 가면 올라간다':'교선 방향으로 가면 그대로다';
+  $('say').style.color=done?'':S.w<=1?'var(--up)':'var(--flat)'}
+$('walk').onclick=()=>{S.w=0;go('walk',{w:2},3200,0)};
+const hit=(x,y,r)=>{const q=P(F(...at(S.t)));return Math.hypot(q[0]-x,q[1]-y)<r};
+cv.addEventListener('touchstart',e=>{if(e.touches.length===1&&hit(...pos(e.touches[0]),32))e.preventDefault()},{passive:false});
+cv.onpointerdown=e=>{const[x,y]=pos(e),k=hit(x,y,e.pointerType==='mouse'?20:32);drag={k,x,y,az:S.az,el:S.el};stop(k?'walk':'cam');if(k)S.w=2;cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{const[x,y]=pos(e);if(!drag){cv.style.cursor=hit(x,y,20)?'pointer':'grab';return}
+  if(!drag.k)turn(x,y);
+  else{const o=P(F(0,0)),X=(x-o[0])/sc,Y=(o[1]-y)/sc;let t;
+    if(S.el<7)t=Math.acos(Math.max(0,Math.min(1,X/STEP/(ca||1))))/R*(S.t<0?-1:1);
+    else{const v=Y/se,a=ca*X-sa*v,b=sa*X+ca*v;if(Math.hypot(a,b)<.05)return;t=Math.max(-90,Math.min(90,Math.atan2(b,a)/R));if(a<0)t=b<0?-90:90}
+    for(const k of[-90,0,90])if(Math.abs(t-k)<5)t=k;S.t=t}
+  draw()};
+
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/WU,H/HU);draw()}
+const sizeWatch=new ResizeObserver(size);sizeWatch.observe($('stage'));
+const themeWatch=new MutationObserver(theme);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+document.fonts&&document.fonts.ready.then(draw);
+theme();size();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>축을 돌려 본다</title>
+<meta name="claude:search" content="접평면과 가장 가파른 방향의 벡터는 그대로 두고 x축과 y축만 돌려 보는 3D 그림. 두 축 위의 벡터는 길이가 계속 변하지만 둘로 만든 직사각형의 대각선은 언제나 같은 벡터다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#2f3136);--ink:light-dark(#22303d,#eef1f4);--soft:light-dark(#5b6875,#b6bec7);--line:light-dark(#d5dbe1,#555b63);
+--floor:light-dark(#8696a6,#8593a1);--plane:light-dark(#f0b429,#f2c14e);--up:light-dark(#c9184a,#ff7096);--flat:light-dark(#1769c2,#74b8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;overflow-x:clip;word-break:keep-all}
+#stage{position:relative;flex:1 0 280px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.panel{padding:4px 16px 18px;display:grid;justify-items:center;gap:12px;text-align:center}
+#say{margin:0;font-size:clamp(18px,3vw,22px);font-weight:600;line-height:1.35;min-height:1.35em}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button{font:inherit;font-weight:500;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+#side{min-width:9em;border:1.5px solid var(--ink);border-radius:22px;font-weight:600}
+#side:hover{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--flat);outline-offset:2px}
+small{font-size:13px;color:var(--soft)}
+#side{min-width:9em}
+.row input{width:min(300px,70vw);accent-color:var(--ink);min-height:44px}
+label{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;font-weight:600}
+#say i,button i{font-family:"Cambria Math",Georgia,serif}#say sub{font-size:.7em;line-height:0;padding-right:2px}
+#say{min-height:2.7em;display:grid;align-content:center}
+:root{--cx:light-dark(#0a7d5c,#4fd6a8);--cy:light-dark(#6a3fc4,#b79bff)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" role="img" aria-label="접평면과 가장 가파른 방향의 벡터는 그대로 두고 x축과 y축만 돌려 보는 3D 그림. 두 축 위의 벡터는 길이가 계속 변하지만 둘로 만든 직사각형의 대각선은 언제나 같은 벡터다."></canvas></div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div class="row"><label><span>x축, y축 돌리기</span><input id="phi" type="range" min="0" max="90" step="1" value="32"></label></div>
+<button id="side">위에서 보기</button>
+<small>빈 곳을 끌면 그림이 회전합니다.</small>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
+const K=1.55,ONE=1.3,STEP=ONE,A=2.4,AP=1.55,B=2.3,ZC=.95,WU=5.3,HU=4.3,PA=.35,OPEN={az:74,el:40};
+let S={...OPEN,phi:32};
+let W=0,H=0,sc=1,drag=null,col={};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+
+// 블로그(같은 도메인)에 iframe으로 넣으면 부모 페이지의 밝은/어두운 모드를 따라간다
+try{const p=parent!==window&&parent.document.documentElement;
+  if(p){const sync=()=>{const v=parent.getComputedStyle(p).getPropertyValue('--card-background').trim();if(v)document.documentElement.style.setProperty('--bg',v);if(p.dataset.scheme)document.documentElement.dataset.theme=p.dataset.scheme;theme()};
+    const schemeWatch=new MutationObserver(sync);schemeWatch.observe(p,{attributes:true,attributeFilter:['data-scheme']});addEventListener('load',sync)}}catch(e){}
+function theme(){const e=document.createElement('i');document.body.append(e);
+  for(const k of['bg','ink','soft','line','floor','plane','up','flat','cx','cy']){e.style.color=`var(--${k})`;col[k]=getComputedStyle(e).color}e.remove();draw()}
+
+let ca,sa,ce,se;
+function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
+// 카메라 방향 (a,b,z) = (ce·sa, -ce·ca, se)
+const P=([a,b,z])=>{a-=A/2;z-=ZC;return[W/2+sc*(ca*a+sa*b),H/2-sc*(-se*sa*a+se*ca*b+ce*z)]};
+const F=(a,b)=>[a,b,0],T=(a,b)=>[a,b,K*a],at=t=>[STEP*Math.cos(t*R),STEP*Math.sin(t*R)];
+
+const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
+function line(ps,c,w,al=1,dash=[]){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.lineCap=dash.length?'butt':'round';g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=2.5;g.stroke()}
+function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle=ring;g.stroke()}
+function text(s,p,dx,dy,c,al='center'){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign=al;g.textBaseline='middle';
+  const w=g.measureText(s).width,o=al=='left'?0:al=='right'?w:w/2,x=Math.min(Math.max(q[0]+dx,o+8),W-w+o-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+const lowest=ps=>ps.sort((m,n)=>P(n)[1]-P(m)[1])[0];
+// 화살촉의 끝이 정확히 q에 닿는다 (길이를 막대와 비교해야 하므로)
+function arrow(p,q,c,w){const m=P(p),n=P(q),d=Math.hypot(n[0]-m[0],n[1]-m[1]);if(d<6)return;
+  const x=(n[0]-m[0])/d,y=(n[1]-m[1])/d,k=Math.min(d,w*2+8),h=k*.55,bx=n[0]-x*k,by=n[1]-y*k;
+  g.beginPath();g.moveTo(...m);g.lineTo(bx+x,by+y);g.strokeStyle=c;g.lineWidth=w;g.lineCap='butt';g.stroke();
+  g.beginPath();g.moveTo(...n);g.lineTo(bx-y*h,by+x*h);g.lineTo(bx+y*h,by-x*h);g.fillStyle=c;g.fill()}
+function planes(){const tilt=()=>isSide()||poly([T(0,-B),T(AP,-B),T(AP,B),T(0,B)],col.plane,PA),floor=()=>poly([F(0,-B),F(A,-B),F(A,B),F(0,B)],col.floor,.3);
+  if(-K*ce*sa+se>0){floor();tilt()}else{tilt();floor()}
+  line([F(0,-B),F(0,B)],col.flat,6);
+  if(isSide())return;const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,2);
+  g.beginPath();g.moveTo(m[0],m[1]-9);g.lineTo(m[0]-5.5,m[1]+2);g.lineTo(m[0]+5.5,m[1]+2);g.fillStyle=col.soft;g.fill();text('z',t,0,-22,col.soft)}
+const isSide=()=>S.el>80;
+function names(){const side=isSide();text('교선',side?F(0,-B):lowest([F(0,-B),F(0,B)]),0,24,col.flat);if(!side)text('접평면',T(AP,0),0,-20,col.ink);
+  text('xy평면',side?F(A,-B*.75):lowest([F(A,-B),F(A,B)]),0,side?24:18,col.soft);$('side').textContent=side?'비스듬히 보기':'위에서 보기'}
+const anims={};
+function stop(k){cancelAnimationFrame(anims[k]);anims[k]=0}
+function go(key,to,ms,ease=1){stop(key);const from={},t0=performance.now();for(const k in to)from[k]=S[k];if(calm.matches)ms=0;
+  const f=n=>{const u=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1,e=ease?u*u*(3-2*u):u;for(const k in to)S[k]=u<1?from[k]+(to[k]-from[k])*e:to[k];
+    if(u<1)anims[key]=requestAnimationFrame(f);draw()};f(t0)}
+$('side').onclick=()=>{const back=isSide();S.az=((S.az+180)%360+360)%360-180;go('cam',back?OPEN:{az:90,el:89.9},1100)};
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function turn(x,y){S.az=drag.az+(x-drag.x)*.4;S.el=Math.min(75,Math.max(0,drag.el+(y-drag.y)*.3));if(Math.abs(S.az)<4&&S.el<4)S.az=S.el=0}
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab';draw()};
+function sub(s,p,dx,dy,c){const q=P(p),x=q[0]+dx,y=q[1]+dy;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.fillStyle=c;
+  for(const k of['strokeText','fillText']){g.font='italic 700 20px Georgia,serif';g[k]('f',x-7,y);g.font='italic 700 14px Georgia,serif';g[k](s,x+1,y+6)}}
+
+const to=(t,r=1)=>[ONE*r*Math.cos(t*R),ONE*r*Math.sin(t*R)];
+const FX='<i>f<sub>x</sub></i>',FY='<i>f<sub>y</sub></i>';
+function away(p,d){const m=P(F(0,0)),n=P(p),l=Math.hypot(n[0]-m[0],n[1]-m[1])||1;return[(n[0]-m[0])/l*d,(n[1]-m[1])/l*d]}
+function axes(phi,q=.18,len=1.72){for(const[s,t]of[['x',-phi],['y',90-phi]]){const e=F(...to(t,len));arrow(F(0,0),e,col.soft,1.6);const w=away(e,13);if(Math.abs(t)<9){w[0]-=26;w[1]-=16}if(t<-60&&t>-86){w[0]=8;w[1]=16}text(s,e,...w,col.soft)}
+  const u=to(-phi,q),v=to(90-phi,q);line([F(...u),F(u[0]+v[0],u[1]+v[1]),F(...v)],col.ink,1.5)}
+function faint(al,f){g.globalAlpha=1;if(al>=1)return f();const c={...col};const mix=k=>{const n=s=>s.match(/[\d.]+/g).map(Number),a=n(c[k]),b=n(c.bg);return`rgb(${[0,1,2].map(i=>Math.round(b[i]+(a[i]-b[i])*al))})`};for(const k of['cx','cy'])col[k]=mix(k);f();Object.assign(col,c)}
+
+function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
+  const f=S.phi,fx=K*Math.cos(f*R),fy=K*Math.sin(f*R),ex=F(...to(-f,fx)),ey=F(...to(90-f,fy)),tip=F(K*ONE,0);
+  path([F(0,0),ex,tip,ey],1);g.globalAlpha=.13;g.fillStyle=col.up;g.fill();g.globalAlpha=1;
+  axes(f);line([ex,tip],col.cy,2.4,1,[6,5]);line([ey,tip],col.cx,2.4,1,[6,5]);
+  arrow(F(0,0),tip,col.up,5.5);arrow(F(0,0),ex,col.cx,4.5);arrow(F(0,0),ey,col.cy,4.5);
+  dot(F(0,0),7,col.ink,col.bg);names();
+  // 글씨는 벡터의 가운데에서 직사각형 바깥쪽으로
+  const lab=(s,e,o,c)=>{const h=[e[0]*.6,e[1]*.6,0],m=P(h),n=P([h[0]+o[0]*.3,h[1]+o[1]*.3,0]),d=Math.hypot(n[0]-m[0],n[1]-m[1])||1;sub(s,h,(n[0]-m[0])/d*18-2,(n[1]-m[1])/d*18-2,c)};
+  if(fx>.25)lab('x',ex,to(-90-f),col.cx);if(fy>.25)lab('y',ey,to(180-f),col.cy);
+  text('∇f',tip,...away(tip,20),col.up);
+  $('say').innerHTML='<span>축을 어떻게 돌려도 대각선은 언제나 <i>∇f</i></span>'}
+$('phi').oninput=e=>{stop('phi');S.phi=+e.target.value;draw()};
+
+cv.onpointerdown=e=>{const[x,y]=pos(e);drag={x,y,az:S.az,el:S.el};stop('cam');cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{if(!drag)return;turn(...pos(e));draw()};
+
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/WU,H/HU);draw()}
+const sizeWatch=new ResizeObserver(size);sizeWatch.observe($('stage'));
+const themeWatch=new MutationObserver(theme);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+document.fonts&&document.fonts.ready.then(draw);
+theme();size();
+}
+</script>
+</body>
+</html>

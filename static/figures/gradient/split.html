@@ -28,7 +28,7 @@ small{font-size:13px;color:var(--soft)}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="cv" role="img" aria-label="비스듬한 걸음을 그래디언트 방향과 교선 방향으로 나눈 3D 그림. 그래디언트 방향으로 갈 때만 높이가 변한다."></canvas></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="비스듬한 걸음을 벡터 방향과 교선 방향으로 나눈 3D 그림. 벡터 방향으로 갈 때만 높이가 변한다."></canvas></div>
 <div class="panel">
 <p id="say" aria-live="polite"></p>
 <div class="row"><button id="walk">나눠서 가 보기</button></div>
@@ -100,9 +100,9 @@ function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
   if(z>.02)line([F(x,y),T(x,y)],col.up,8);
   dot(F(0,0),7,col.ink,col.bg);dot(F(x,y),11,col.bg,col.ink);dot(T(x,y),6,col.up,col.bg);
   names();
-  if(!side)text('그래디언트 방향',F(A*.93,0),6,20,col.up);
+  if(!side)text('방향',F(A*.93,0),6,20,col.up);
   if(z>.3)text('z 변화',[x,y,z/2],y>=0||side?12:-12,0,col.up,y>=0||side?'left':'right');
-  $('say').textContent=done?(a<.04?'교선 방향으로만 가서 높이가 그대로다':'그래디언트 방향으로 간 만큼만 올라간다'):S.w<=1?'그래디언트 방향으로 가면 올라간다':'교선 방향으로 가면 그대로다';
+  $('say').textContent=done?(a<.04?'교선 방향으로만 가서 높이가 그대로다':'벡터 방향으로 간 만큼만 올라간다'):S.w<=1?'벡터 방향으로 가면 올라간다':'교선 방향으로 가면 그대로다';
   $('say').style.color=done?'':S.w<=1?'var(--up)':'var(--flat)'}
 $('walk').onclick=()=>{S.w=0;go('walk',{w:2},3200,0)};
 const hit=(x,y,r)=>{const q=P(F(...at(S.t)));return Math.hypot(q[0]-x,q[1]-y)<r};

@@ -30,11 +30,11 @@ input{width:100%;height:32px;margin:0;accent-color:var(--ink)}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="cv" role="img" aria-label="점에서 단위 거리만큼 간 곳에 세운 막대와 바닥의 그래디언트 벡터가 같은 길이인 3D 그림. 벡터를 세워 옮기면 막대와 겹친다."></canvas></div>
+<div id="stage"><canvas id="cv" role="img" aria-label="점에서 단위 거리만큼 간 곳에 세운 막대와 바닥의 벡터가 같은 길이인 3D 그림. 벡터를 세워 옮기면 막대와 겹친다."></canvas></div>
 <div class="panel">
 <p id="say" aria-live="polite"></p>
 <label for="k">접평면의 기울기<input id="k" type="range" min="0" max="80" step="0.5" value="39"></label>
-<div class="row"><button id="lay">그래디언트 세워 보기</button></div>
+<div class="row"><button id="lay">벡터 세워 보기</button></div>
 <button id="side">옆에서 보기</button>
 <small>빈 곳을 끌면 그림이 회전합니다.</small>
 </div>
@@ -119,9 +119,9 @@ function draw(){if(!W||!col.ink)return;fit();cam();g.clearRect(0,0,W,H);planes()
   dot(F(ONE,0),5,col.bg,col.ink);if(up)dot(T(ONE,0),5,col.up,col.bg);dot(F(0,0),8,col.ink,col.bg);
   if(zero);else if(side)text('교선',F(0,0),-14,2,col.flat,'right');else text('교선',lowest([F(0,-B),F(0,B)]),0,24,col.flat);
   text('접평면',T(AP,0),0,-20,col.ink);text('xy평면',side?F(A,0):lowest([F(A,-B),F(A,B)]),side?24:62,side?20:6,col.soft);
-  if(!zero){text('z 변화',[ONE,0,K*ONE*.72],14,0,col.up,'left');text('그래디언트',F(L/2,0),0,23,col.up)}
-  $('side').textContent=side?'비스듬히 보기':'옆에서 보기';$('lay').textContent=q>1?'다시 눕히기':'그래디언트 세워 보기';
-  $('say').textContent=zero?'평평하면 z도 변하지 않고, 그래디언트도 0이다':q>1.98?'세우면 z 변화와 딱 겹친다':'단위 거리당 z 변화 = 그래디언트의 크기';$('k').value=D}
+  if(!zero){text('z 변화',[ONE,0,K*ONE*.72],14,0,col.up,'left');text('방향',F(L/2,0),0,23,col.up)}
+  $('side').textContent=side?'비스듬히 보기':'옆에서 보기';$('lay').textContent=q>1?'다시 눕히기':'벡터 세워 보기';
+  $('say').textContent=zero?'평평하면 z도 변하지 않고, 벡터의 크기도 0이다':q>1.98?'세우면 z 변화와 딱 겹친다':'단위 거리당 z 변화 = 벡터의 크기';$('k').value=D}
 $('k').oninput=e=>{D=+e.target.value;draw()};
 $('lay').onclick=()=>{const back=S.q>1;go('lay',{q:back?0:2},back?900:2000,back)};
 cv.onpointerdown=e=>{const[x,y]=pos(e);drag={x,y,az:S.az,el:S.el};stop('cam');cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};

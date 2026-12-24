@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>확대하면 평면이 된다</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#2f3136);--ink:light-dark(#22303d,#eef1f4);--soft:light-dark(#5b6875,#b6bec7);--line:light-dark(#d5dbe1,#555b63);
+--floor:light-dark(#8696a6,#8593a1);--plane:light-dark(#f0b429,#f2c14e);--up:light-dark(#c9184a,#ff7096);--flat:light-dark(#1769c2,#74b8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;overflow-x:clip;word-break:keep-all}
+#stage{position:relative;flex:1 0 280px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.panel{padding:4px 16px 18px;display:grid;justify-items:center;gap:12px;text-align:center}
+#say{margin:0;font-size:clamp(18px,3vw,22px);font-weight:600;line-height:1.35;min-height:1.35em}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button{font:inherit;font-weight:500;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--flat);outline-offset:2px}
+small{font-size:13px;color:var(--soft)}
+label{display:grid;gap:2px;width:min(420px,100%);font-weight:500;font-size:15px}
+input{width:100%;height:32px;margin:0;accent-color:var(--ink)}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" role="img" aria-label="휘어진 곡면의 한 점을 확대할수록 평평해져 접평면과 겹치는 3D 그림"></canvas></div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<label for="zoom">확대<input id="zoom" type="range" min="0" max="1" step="0.01" value="0"></label>
+<div class="row"><button id="hide">곡면 치우기</button></div>
+</div>
+<script>
+{
+// 점 주변을 u배 확대해 그린다. 확대할수록 기울기(GX, GY)는 그대로이고 휘어진 정도(C/u)만 줄어든다
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
+const GX=.42,GY=.3,C=.62,N=20,MAX=40,GRID=.25;
+let S={v:0,show:1,az:-28,el:20},W=0,H=0,sc=1,drag=null,anim=0,col={};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+
+// 블로그(같은 도메인)에 iframe으로 넣으면 부모 페이지의 밝은/어두운 모드를 따라간다
+try{const p=parent!==window&&parent.document.documentElement;
+  if(p){const sync=()=>{const v=parent.getComputedStyle(p).getPropertyValue('--card-background').trim();if(v)document.documentElement.style.setProperty('--bg',v);if(p.dataset.scheme)document.documentElement.dataset.theme=p.dataset.scheme;theme()};
+    const schemeWatch=new MutationObserver(sync);schemeWatch.observe(p,{attributes:true,attributeFilter:['data-scheme']});addEventListener('load',sync)}}catch(e){}
+function theme(){const e=document.createElement('i');document.body.append(e);
+  for(const k of['bg','ink','soft','line','floor','plane','up','flat']){e.style.color=`var(--${k})`;col[k]=getComputedStyle(e).color}e.remove();draw()}
+
+let ca,sa,ce,se;
+function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
+const P=([x,y,z])=>[W/2+sc*(ca*x+sa*y),H/2+.52*sc-sc*(-se*sa*x+se*ca*y+ce*z)];
+const depth=(x,y,z)=>ce*sa*x-ce*ca*y+se*z;
+const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
+function line(ps,c,w,al=1){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.stroke();g.globalAlpha=1}
+function fill(ps,c,al){path(ps,1);g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1}
+function text(s,p,dx,dy,c){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign='center';g.textBaseline='middle';
+  const w=g.measureText(s).width/2,x=Math.min(Math.max(q[0]+dx,w+8),W-w-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);
+  const u=MAX**S.v,c=C/u,T=(x,y)=>[x,y,GX*x+GY*y],F=(x,y)=>[x,y,GX*x+GY*y+c*(x*x+y*y)];
+  const plane=()=>{const q=[T(-1,-1),T(1,-1),T(1,1),T(-1,1)];fill(q,col.plane,.55);path(q,1);g.strokeStyle=col.plane;g.lineWidth=2.5;g.lineJoin='round';g.stroke()};
+  const surface=()=>{if(S.show<=0)return;const q=[],d=2/N;
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-1+i*d,y=-1+j*d;q.push([depth(...F(x+d/2,y+d/2)),x,y])}
+    q.sort((a,b)=>a[0]-b[0]);for(const[,x,y]of q)fill([F(x,y),F(x+d,y),F(x+d,y+d),F(x,y+d)],col.floor,.42*S.show);
+    // 눈금은 곡면에 붙어 있어서 확대하면 함께 벌어진다
+    const seg=(fn)=>{const r=[];for(let t=-1;t<=1.001;t+=.1)r.push(fn(t));line(r,col.soft,1,.6*S.show)};
+    for(let k=0;k*GRID*u<=1.001;k++)for(const s of k?[1,-1]:[1]){const v=s*k*GRID*u;seg(t=>F(v,t));seg(t=>F(t,v))}
+    for(const s of[1,-1]){seg(t=>F(s,t));seg(t=>F(t,s))}};
+  // 볼록한 곡면은 늘 접평면 위에 있으므로 카메라가 어느 쪽인지로 순서를 정한다
+  if(-GX*ce*sa+GY*ce*ca+se>0){plane();surface()}else{surface();plane()}
+  const o=P([0,0,0]);g.beginPath();g.arc(...o,7,0,7);g.fillStyle=col.ink;g.fill();g.lineWidth=2.5;g.strokeStyle=col.bg;g.stroke();
+  const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
+  text('접평면',corners.map(p=>T(...p)).sort((a,b)=>P(b)[1]-P(a)[1])[0],0,18,col.ink);
+  if(S.show>.5)text('곡면',corners.map(p=>F(...p)).sort((a,b)=>P(a)[1]-P(b)[1])[0],0,-16,col.soft);
+  $('say').textContent=S.show<.5?'접평면만 남았다':S.v>.8?'이제 평면과 구별되지 않는다':S.v>.02?'확대할수록 평평해진다':'곡면은 휘어 있다';
+  $('zoom').value=S.v;$('hide').textContent=S.show<.5?'곡면 다시 보기':'곡면 치우기'}
+$('zoom').oninput=e=>{S.v=+e.target.value;draw()};
+$('hide').onclick=()=>{cancelAnimationFrame(anim);const from=S.show,to=from<.5?1:0,t0=performance.now(),ms=calm.matches?0:700;
+  const f=n=>{const k=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1;S.show=from+(to-from)*k;if(k<1)anim=requestAnimationFrame(f);draw()};f(t0)};
+cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,az:S.az,el:S.el};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{if(!drag)return;S.az=drag.az+(e.clientX-drag.x)*.4;S.el=Math.min(75,Math.max(5,drag.el+(e.clientY-drag.y)*.3));draw()};
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/3.1,(H-60)/3.65);draw()}
+const sizeWatch=new ResizeObserver(size);sizeWatch.observe($('stage'));
+const themeWatch=new MutationObserver(theme);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+document.fonts&&document.fonts.ready.then(draw);
+theme();size();
+}
+</script>
+</body>
+</html>

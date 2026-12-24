@@ -1,2 +1,4 @@
-{{- /* Interactive figure from static/. Params: src (path under static/), title, height in px */ -}}
-<iframe class="figure3d" src="{{ .Get "src" | relURL }}" title="{{ .Get "title" }}" loading="lazy" style="height:{{ .Get "height" | default "560" }}px"></iframe>
+{{- /* Interactive figure from static/. Params: src (path under static/), title, height in px. The hash in the URL makes browsers load a changed figure right away. */ -}}
+{{- $src := .Get "src" -}}
+{{- $v := substr (md5 (readFile (printf "static/%s" $src))) 0 8 -}}
+<iframe class="figure3d" src="{{ $src | relURL }}?v={{ $v }}" title="{{ .Get "title" }}" loading="lazy" style="height:{{ .Get "height" | default "560" }}px"></iframe>

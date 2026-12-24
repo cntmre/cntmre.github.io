@@ -130,7 +130,7 @@ $\nabla f$는 벡터인데 $f_x$와 $f_y$는 **숫자**다. 그대로는 조합�
 
 x축과 $\nabla f$ 사이의 각을 $\theta$라고 하고, ①부터 차례로 눌러 보자.
 
-{{< figure3d src="figures/gradient/proof.html" title="각도와 길이를 적어 네 단계로 확인하는 그림" height="790" >}}
+{{< figure3d src="figures/gradient/proof.html" title="각도와 길이를 적어 네 단계로 확인하는 그림" height="840" >}}
 
 **①, ② 길이부터 구하자.** 비스듬히 가면 $\nabla f$ 방향으로 간 만큼만 센다고 했다. $x$ 쪽으로 1을 가면 그 방향으로는 $\cos\theta$만큼, $y$ 쪽으로 1을 가면 $\sin\theta$만큼 간 것이다.
 

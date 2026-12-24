@@ -107,7 +107,12 @@ function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
   const f=S.phi,fx=K*Math.cos(f*R),fy=K*Math.sin(f*R),ex=F(...to(-f,fx)),ey=F(...to(90-f,fy)),tip=F(K*ONE,0);
   path([F(0,0),ex,tip,ey],1);g.globalAlpha=.13;g.fillStyle=col.up;g.fill();g.globalAlpha=1;
   axes(f);line([ex,tip],col.cy,2.4,1,[6,5]);line([ey,tip],col.cx,2.4,1,[6,5]);
+  // 1만큼 간 곳에서 접평면까지의 높이를 점선으로: 바닥에 누운 벡터의 길이가 곧 이 높이다
+  const top=isSide(),r=[];for(let t=-90;t<=90;t+=5)r.push(F(...to(t)));line(r,col.soft,1.3,.8,[4,5]);
   arrow(F(0,0),tip,col.up,5.5);arrow(F(0,0),ex,col.cx,4.5);arrow(F(0,0),ey,col.cy,4.5);
+  for(const[k,t,c]of[['x',-f,col.cx],['y',90-f,col.cy]]){const[a,b]=to(t);
+    if(!top&&a>.04){line([F(0,0),T(a,b)],c,1.3,.7,[3,4]);line([F(a,b),T(a,b)],c,2.4,1,[3,4]);dot(T(a,b),3.5,c,col.bg);if(a>.22)sub(k,[a,b,K*a*.8],k=='x'?-17:16,0,c)}
+    if(!top)dot(F(a,b),4,col.bg,col.ink)}
   dot(F(0,0),7,col.ink,col.bg);names();
   // 글씨는 벡터의 가운데에서 직사각형 바깥쪽으로
   const lab=(s,e,o,c)=>{const h=[e[0]*.6,e[1]*.6,0],m=P(h),n=P([h[0]+o[0]*.3,h[1]+o[1]*.3,0]),d=Math.hypot(n[0]-m[0],n[1]-m[1])||1;sub(s,h,(n[0]-m[0])/d*18-2,(n[1]-m[1])/d*18-2,c)};

@@ -38,7 +38,7 @@ input{width:100%;height:32px;margin:0;accent-color:var(--ink)}
 {
 // 점 주변을 u배 확대해 그린다. 확대할수록 기울기(GX, GY)는 그대로이고 휘어진 정도(C/u)만 줄어든다
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
-const GX=.42,GY=.3,C=.62,N=20,MAX=40,GRID=.25;
+const GX=.42,GY=.3,C=.52,Z0=-2.1,N=20,MAX=40,GRID=.25;
 let S={v:0,show:1,az:-20,el:14},W=0,H=0,sc=1,drag=null,anim=0,col={};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
@@ -51,7 +51,7 @@ function theme(){const e=document.createElement('i');document.body.append(e);
 
 let ca,sa,ce,se;
 function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
-const P=([x,y,z])=>[W/2+sc*(ca*x+sa*y),H/2-.5*sc-sc*(-se*sa*x+se*ca*y+ce*z)];
+const P=([x,y,z])=>[W/2+sc*(ca*x+sa*y),H/2-.64*sc-sc*(-se*sa*x+se*ca*y+ce*z)];
 const depth=(x,y,z)=>ce*sa*x-ce*ca*y+se*z;
 const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
 function line(ps,c,w,al=1){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.stroke();g.globalAlpha=1}
@@ -78,12 +78,24 @@ function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);
       for(const s of[1,-1]){seg(t=>[s,t]);seg(t=>[t,s])}
       g.stroke();g.globalAlpha=S.show}
     g.globalAlpha=1};
+  // xy평면은 맨 아래에 둔다. 카메라가 늘 위에 있으므로 가장 먼저 그린다
+  const Q=[[-1,-1,Z0],[1,-1,Z0],[1,1,Z0],[-1,1,Z0]];
+  fill(Q,col.floor,.28);path(Q,1);g.strokeStyle=col.floor;g.lineWidth=2;g.lineJoin='round';g.stroke();
+  // 곡면의 눈금을 그대로 바닥에 내린 칸. 같은 간격(GRID·u)을 써서 확대하면 함께 벌어진다
+  const cells=(at,cl,al)=>{g.beginPath();for(let k=0;k*GRID*u<=1.001;k++)for(const s of k?[1,-1]:[1]){const v=s*k*GRID*u;
+      for(const[a,b]of[[[v,-1],[v,1]],[[-1,v],[1,v]]]){g.moveTo(...P(at(...a)));g.lineTo(...P(at(...b)))}}
+    g.globalAlpha=al;g.strokeStyle=cl;g.lineWidth=1;g.stroke();g.globalAlpha=1};
+  cells((x,y)=>[x,y,Z0],col.soft,.6);
+  g.setLineDash([3,4]);line([[0,0,Z0],[0,0,0]],col.soft,1.3);g.setLineDash([]);
   // 위로 볼록한 곡면은 늘 접평면 아래에 있으므로 카메라가 어느 쪽인지로 순서를 정한다
   if(-GX*ce*sa+GY*ce*ca+se>0){surface();plane()}else{plane();surface()}
+  if(S.show<1)cells(T,col.soft,.6*(1-S.show));
   const o=P([0,0,0]);g.beginPath();g.arc(...o,7,0,7);g.fillStyle=col.ink;g.fill();g.lineWidth=2.5;g.strokeStyle=col.bg;g.stroke();
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
   text('접평면',corners.map(p=>T(...p)).sort((a,b)=>P(a)[1]-P(b)[1])[0],0,-18,col.ink);
-  if(S.show>.5)text('곡면',corners.map(p=>F(...p)).sort((a,b)=>P(b)[1]-P(a)[1])[0],0,18,col.soft);
+  {const e=P([0,0,Z0]);g.beginPath();g.arc(...e,4,0,7);g.fillStyle=col.soft;g.fill()}
+  text('xy평면',Q.sort((a,b)=>P(b)[0]-P(a)[0])[0],-34,24,col.soft);
+  if(S.show>.5)text('곡면',corners.map(p=>F(...p)).sort((a,b)=>P(a)[0]-P(b)[0])[0],-6,18,col.soft);
   $('say').textContent=S.show<.5?'접평면만 남았다':S.v>.8?'이제 평면과 구별되지 않는다':S.v>.02?'확대할수록 평평해진다':'곡면은 휘어 있다';
   $('zoom').value=S.v;$('hide').textContent=S.show<.5?'곡면 다시 보기':'곡면 치우기'}
 $('zoom').oninput=e=>{S.v=+e.target.value;draw()};
@@ -92,7 +104,7 @@ $('hide').onclick=()=>{cancelAnimationFrame(anim);const from=S.show,to=from<.5?1
 cv.onpointerdown=e=>{drag={x:e.clientX,y:e.clientY,az:S.az,el:S.el};cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
 cv.onpointermove=e=>{if(!drag)return;S.az=drag.az+(e.clientX-drag.x)*.4;S.el=Math.min(75,Math.max(5,drag.el+(e.clientY-drag.y)*.3));draw()};
 cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab'};
-function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/3.1,(H-60)/3.65);draw()}
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/3.1,(H-64)/3.45);draw()}
 const sizeWatch=new ResizeObserver(size);sizeWatch.observe($('stage'));
 const themeWatch=new MutationObserver(theme);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);

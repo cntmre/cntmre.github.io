@@ -40,7 +40,7 @@ $f'$은 무엇으로 미분한 것이어야 하고, 그 뒤에는 $dx$를 써야
 
 기울어진 접평면은 xy평면과 **한 직선**에서 만난다. 이 선이 교선이다.
 
-{{< figure3d src="figures/gradient/line.html" title="교선에서 벌어진 접평면과 xy평면" height="500" >}}
+{{< figure3d src="figures/gradient/line.html" title="교선에서 벌어진 접평면과 xy평면" height="560" >}}
 
 **옆에서 보기**를 눌러 시선을 교선에 맞춰 보자. 선은 **점**이 되고, 두 면은 **∠** 모양만 남는다.
 

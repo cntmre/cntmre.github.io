@@ -39,7 +39,7 @@ input{width:100%;height:32px;margin:0;accent-color:var(--ink)}
 // 점 주변을 u배 확대해 그린다. 확대할수록 기울기(GX, GY)는 그대로이고 휘어진 정도(C/u)만 줄어든다
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
 const GX=.42,GY=.3,C=.62,N=20,MAX=40,GRID=.25;
-let S={v:0,show:1,az:-28,el:20},W=0,H=0,sc=1,drag=null,anim=0,col={};
+let S={v:0,show:1,az:-20,el:14},W=0,H=0,sc=1,drag=null,anim=0,col={};
 const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
 // 블로그(같은 도메인)에 iframe으로 넣으면 부모 페이지의 밝은/어두운 모드를 따라간다
@@ -51,7 +51,7 @@ function theme(){const e=document.createElement('i');document.body.append(e);
 
 let ca,sa,ce,se;
 function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
-const P=([x,y,z])=>[W/2+sc*(ca*x+sa*y),H/2+.52*sc-sc*(-se*sa*x+se*ca*y+ce*z)];
+const P=([x,y,z])=>[W/2+sc*(ca*x+sa*y),H/2-.5*sc-sc*(-se*sa*x+se*ca*y+ce*z)];
 const depth=(x,y,z)=>ce*sa*x-ce*ca*y+se*z;
 const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
 function line(ps,c,w,al=1){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.stroke();g.globalAlpha=1}
@@ -60,21 +60,30 @@ function text(s,p,dx,dy,c){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans
   const w=g.measureText(s).width/2,x=Math.min(Math.max(q[0]+dx,w+8),W-w-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
 function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);
-  const u=MAX**S.v,c=C/u,T=(x,y)=>[x,y,GX*x+GY*y],F=(x,y)=>[x,y,GX*x+GY*y+c*(x*x+y*y)];
-  const plane=()=>{const q=[T(-1,-1),T(1,-1),T(1,1),T(-1,1)];fill(q,col.plane,.55);path(q,1);g.strokeStyle=col.plane;g.lineWidth=2.5;g.lineJoin='round';g.stroke()};
-  const surface=()=>{if(S.show<=0)return;const q=[],d=2/N;
-    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-1+i*d,y=-1+j*d;q.push([depth(...F(x+d/2,y+d/2)),x,y])}
-    q.sort((a,b)=>a[0]-b[0]);for(const[,x,y]of q)fill([F(x,y),F(x+d,y),F(x+d,y+d),F(x,y+d)],col.floor,.42*S.show);
-    // 눈금은 곡면에 붙어 있어서 확대하면 함께 벌어진다
-    const seg=(fn)=>{const r=[];for(let t=-1;t<=1.001;t+=.1)r.push(fn(t));line(r,col.soft,1,.6*S.show)};
-    for(let k=0;k*GRID*u<=1.001;k++)for(const s of k?[1,-1]:[1]){const v=s*k*GRID*u;seg(t=>F(v,t));seg(t=>F(t,v))}
-    for(const s of[1,-1]){seg(t=>F(s,t));seg(t=>F(t,s))}};
-  // 볼록한 곡면은 늘 접평면 위에 있으므로 카메라가 어느 쪽인지로 순서를 정한다
-  if(-GX*ce*sa+GY*ce*ca+se>0){plane();surface()}else{surface();plane()}
+  const u=MAX**S.v,c=C/u,T=(x,y)=>[x,y,GX*x+GY*y],F=(x,y)=>[x,y,GX*x+GY*y-c*(x*x+y*y)];
+  const plane=()=>{const q=[T(-1,-1),T(1,-1),T(1,1),T(-1,1)];fill(q,col.plane,.45);path(q,1);g.strokeStyle=col.plane;g.lineWidth=2.5;g.lineJoin='round';g.stroke()};
+  const slope=(x,y)=>[GX-2*c*x,GY-2*c*y],front=(x,y)=>{const[p,q]=slope(x,y);return -p*ce*sa+q*ce*ca+se>0};
+  const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number),A=rgb(col.bg),B=rgb(col.floor);
+  const surface=()=>{if(S.show<=0)return;const d=2/N,q=[[],[]];
+    for(let i=0;i<N;i++)for(let j=0;j<N;j++){const x=-1+i*d,y=-1+j*d;q[+front(x+d/2,y+d/2)].push([depth(...F(x+d/2,y+d/2)),x,y])}
+    g.lineJoin='round';g.globalAlpha=S.show;
+    // 뒤를 향한 면과 그 눈금을 먼저, 앞을 향한 면과 눈금을 나중에 그려 가려질 선을 가린다
+    for(const side of[0,1]){q[side].sort((a,b)=>a[0]-b[0]);
+      for(const[,x,y]of q[side]){const[p,r]=slope(x+d/2,y+d/2),L=(.55*p-.15*r+.82)/Math.hypot(p,r,1),k=Math.min(.8,Math.max(.2,.95-.75*L));
+        path([F(x,y),F(x+d,y),F(x+d,y+d),F(x,y+d)],1);g.fillStyle=g.strokeStyle=`rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*k))})`;g.lineWidth=1;g.fill();g.stroke()}
+      // 눈금은 곡면에 붙어 있어서 확대하면 함께 벌어진다
+      g.strokeStyle=col.soft;g.lineWidth=1;g.globalAlpha=.6*S.show;g.beginPath();
+      const seg=at=>{for(let t=-1;t<.999;t+=.05){const[x,y]=at(t+.025);if(+front(x,y)!==side)continue;g.moveTo(...P(F(...at(t))));g.lineTo(...P(F(...at(t+.05))))}};
+      for(let k=0;k*GRID*u<=1.001;k++)for(const s of k?[1,-1]:[1]){const v=s*k*GRID*u;seg(t=>[v,t]);seg(t=>[t,v])}
+      for(const s of[1,-1]){seg(t=>[s,t]);seg(t=>[t,s])}
+      g.stroke();g.globalAlpha=S.show}
+    g.globalAlpha=1};
+  // 위로 볼록한 곡면은 늘 접평면 아래에 있으므로 카메라가 어느 쪽인지로 순서를 정한다
+  if(-GX*ce*sa+GY*ce*ca+se>0){surface();plane()}else{plane();surface()}
   const o=P([0,0,0]);g.beginPath();g.arc(...o,7,0,7);g.fillStyle=col.ink;g.fill();g.lineWidth=2.5;g.strokeStyle=col.bg;g.stroke();
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
-  text('접평면',corners.map(p=>T(...p)).sort((a,b)=>P(b)[1]-P(a)[1])[0],0,18,col.ink);
-  if(S.show>.5)text('곡면',corners.map(p=>F(...p)).sort((a,b)=>P(a)[1]-P(b)[1])[0],0,-16,col.soft);
+  text('접평면',corners.map(p=>T(...p)).sort((a,b)=>P(a)[1]-P(b)[1])[0],0,-18,col.ink);
+  if(S.show>.5)text('곡면',corners.map(p=>F(...p)).sort((a,b)=>P(b)[1]-P(a)[1])[0],0,18,col.soft);
   $('say').textContent=S.show<.5?'접평면만 남았다':S.v>.8?'이제 평면과 구별되지 않는다':S.v>.02?'확대할수록 평평해진다':'곡면은 휘어 있다';
   $('zoom').value=S.v;$('hide').textContent=S.show<.5?'곡면 다시 보기':'곡면 치우기'}
 $('zoom').oninput=e=>{S.v=+e.target.value;draw()};

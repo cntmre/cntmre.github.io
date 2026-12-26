@@ -61,7 +61,7 @@ function text(s,p,dx,dy,c){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
 function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);
   const u=MAX**S.v,c=C/u,T=(x,y)=>[x,y,GX*x+GY*y],F=(x,y)=>[x,y,GX*x+GY*y-c*(x*x+y*y)];
-  const plane=()=>{const q=[T(-1,-1),T(1,-1),T(1,1),T(-1,1)];fill(q,col.plane,.45);path(q,1);g.strokeStyle=col.plane;g.lineWidth=2.5;g.lineJoin='round';g.stroke()};
+  const plane=()=>{const q=[T(-1,-1),T(1,-1),T(1,1),T(-1,1)];fill(q,col.plane,.45);path(q,1);g.strokeStyle=col.plane;g.lineWidth=1.8;g.lineJoin='round';g.stroke()};
   const slope=(x,y)=>[GX-2*c*x,GY-2*c*y],front=(x,y)=>{const[p,q]=slope(x,y);return -p*ce*sa+q*ce*ca+se>0};
   const rgb=v=>v.match(/[\d.]+/g).slice(0,3).map(Number),A=rgb(col.bg),B=rgb(col.floor);
   const surface=()=>{if(S.show<=0)return;const d=2/N,q=[[],[]];
@@ -90,7 +90,7 @@ function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);
   // 위로 볼록한 곡면은 늘 접평면 아래에 있으므로 카메라가 어느 쪽인지로 순서를 정한다
   if(-GX*ce*sa+GY*ce*ca+se>0){surface();plane()}else{plane();surface()}
   if(S.show<1)cells(T,col.soft,.6*(1-S.show));
-  const o=P([0,0,0]);g.beginPath();g.arc(...o,7,0,7);g.fillStyle=col.ink;g.fill();g.lineWidth=2.5;g.strokeStyle=col.bg;g.stroke();
+  const o=P([0,0,0]);g.beginPath();g.arc(...o,7,0,7);g.fillStyle=col.ink;g.fill();g.lineWidth=1.8;g.strokeStyle=col.bg;g.stroke();
   const corners=[[-1,-1],[1,-1],[1,1],[-1,1]];
   text('접평면',corners.map(p=>T(...p)).sort((a,b)=>P(a)[1]-P(b)[1])[0],0,-18,col.ink);
   {const e=P([0,0,Z0]);g.beginPath();g.arc(...e,4,0,7);g.fillStyle=col.soft;g.fill()}

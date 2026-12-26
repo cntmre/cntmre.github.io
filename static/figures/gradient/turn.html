@@ -65,8 +65,8 @@ const F=(a,b)=>[a,b,0],T=(a,b)=>[a,b,K*a],at=t=>[STEP*Math.cos(t*R),STEP*Math.si
 
 const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
 function line(ps,c,w,al=1,dash=[]){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.lineCap=dash.length?'butt':'round';g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=2.5;g.stroke()}
-function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle=ring;g.stroke()}
+function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=1.8;g.stroke()}
+function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2;g.strokeStyle=ring;g.stroke()}
 function text(s,p,dx,dy,c,al='center'){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign=al;g.textBaseline='middle';
   const w=g.measureText(s).width,o=al=='left'?0:al=='right'?w:w/2,x=Math.min(Math.max(q[0]+dx,o+8),W-w+o-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
@@ -78,8 +78,8 @@ function arrow(p,q,c,w){const m=P(p),n=P(q),d=Math.hypot(n[0]-m[0],n[1]-m[1]);if
   g.beginPath();g.moveTo(...n);g.lineTo(bx-y*h,by+x*h);g.lineTo(bx+y*h,by-x*h);g.fillStyle=c;g.fill()}
 function planes(){const tilt=()=>isSide()||poly([T(0,-B),T(AP,-B),T(AP,B),T(0,B)],col.plane,PA),floor=()=>poly([F(0,-B),F(A,-B),F(A,B),F(0,B)],col.floor,.3);
   if(-K*ce*sa+se>0){floor();tilt()}else{tilt();floor()}
-  line([F(0,-B),F(0,B)],col.flat,6);
-  if(isSide())return;const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,2);
+  line([F(0,-B),F(0,B)],col.flat,3.5);
+  if(isSide())return;const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,1.6);
   g.beginPath();g.moveTo(m[0],m[1]-9);g.lineTo(m[0]-5.5,m[1]+2);g.lineTo(m[0]+5.5,m[1]+2);g.fillStyle=col.soft;g.fill();text('z',t,0,-22,col.soft)}
 const isSide=()=>S.el>80;
 function names(){const side=isSide();text('교선',side?F(0,-B):lowest([F(0,-B),F(0,B)]),0,24,col.flat);if(!side)text('접평면',T(AP,0),0,-20,col.ink);
@@ -106,14 +106,17 @@ function faint(al,f){g.globalAlpha=1;if(al>=1)return f();const c={...col};const 
 function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
   const f=S.phi,fx=K*Math.cos(f*R),fy=K*Math.sin(f*R),ex=F(...to(-f,fx)),ey=F(...to(90-f,fy)),tip=F(K*ONE,0);
   path([F(0,0),ex,tip,ey],1);g.globalAlpha=.13;g.fillStyle=col.up;g.fill();g.globalAlpha=1;
-  axes(f);line([ex,tip],col.cy,2.4,1,[6,5]);line([ey,tip],col.cx,2.4,1,[6,5]);
+  axes(f);line([ex,tip],col.cy,1.8,1,[6,5]);line([ey,tip],col.cx,1.8,1,[6,5]);
+  // 두 벡터의 끝에서 대각선의 끝으로 이은 변은 축과 직각이다. 직사각형이 너무 납작하면 숨긴다
+  if(Math.min(fx,fy)>.3)for(const[e,p,r]of[[ex,180-f,90-f],[ey,270-f,-f]]){const q=.2,c=d=>[q*Math.cos(d*R),q*Math.sin(d*R)],m=c(p),k=c(r);
+    line([F(e[0]+m[0],e[1]+m[1]),F(e[0]+m[0]+k[0],e[1]+m[1]+k[1]),F(e[0]+k[0],e[1]+k[1])],col.ink,1.5)}
   // 1만큼 간 곳에서 접평면까지의 높이를 점선으로: 바닥에 누운 벡터의 길이가 곧 이 높이다
   const top=isSide(),r=[];for(let t=-90;t<=90;t+=5)r.push(F(...to(t)));line(r,col.soft,1.3,.8,[4,5]);
-  arrow(F(0,0),tip,col.up,5.5);arrow(F(0,0),ex,col.cx,4.5);arrow(F(0,0),ey,col.cy,4.5);
+  arrow(F(0,0),tip,col.up,3.4);arrow(F(0,0),ex,col.cx,3);arrow(F(0,0),ey,col.cy,3);
   for(const[k,t,c]of[['x',-f,col.cx],['y',90-f,col.cy]]){const[a,b]=to(t);
-    if(!top&&a>.04){line([F(0,0),T(a,b)],c,1.3,.7,[3,4]);line([F(a,b),T(a,b)],c,2.4,1,[3,4]);dot(T(a,b),3.5,c,col.bg);if(a>.22)sub(k,[a,b,K*a*.8],k=='x'?-17:16,0,c)}
+    if(!top&&a>.04){line([F(0,0),T(a,b)],c,1.3,.7,[3,4]);line([F(a,b),T(a,b)],c,2,1,[3,4]);dot(T(a,b),3.5,c,col.bg);if(a>.22)sub(k,[a,b,K*a*.8],k=='x'?-17:16,0,c)}
     if(!top)dot(F(a,b),4,col.bg,col.ink)}
-  dot(F(0,0),7,col.ink,col.bg);names();
+  dot(F(0,0),5.5,col.ink,col.bg);names();
   // 글씨는 벡터의 가운데에서 직사각형 바깥쪽으로
   const lab=(s,e,o,c)=>{const h=[e[0]*.6,e[1]*.6,0],m=P(h),n=P([h[0]+o[0]*.3,h[1]+o[1]*.3,0]),d=Math.hypot(n[0]-m[0],n[1]-m[1])||1;sub(s,h,(n[0]-m[0])/d*18-2,(n[1]-m[1])/d*18-2,c)};
   if(fx>.25)lab('x',ex,to(-90-f),col.cx);if(fy>.25)lab('y',ey,to(180-f),col.cy);

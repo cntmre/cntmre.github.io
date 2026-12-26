@@ -59,8 +59,8 @@ const F=(a,b)=>[a,b,0],T=(a,b)=>[a,b,K*a],at=t=>[STEP*Math.cos(t*R),STEP*Math.si
 
 const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
 function line(ps,c,w,al=1,dash=[]){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.lineCap=dash.length?'butt':'round';g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=2.5;g.stroke()}
-function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2.5;g.strokeStyle=ring;g.stroke()}
+function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=1.8;g.stroke()}
+function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2;g.strokeStyle=ring;g.stroke()}
 function text(s,p,dx,dy,c,al='center'){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign=al;g.textBaseline='middle';
   const w=g.measureText(s).width,o=al=='left'?0:al=='right'?w:w/2,x=Math.min(Math.max(q[0]+dx,o+8),W-w+o-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
   g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
@@ -72,8 +72,8 @@ function arrow(p,q,c,w){const m=P(p),n=P(q),d=Math.hypot(n[0]-m[0],n[1]-m[1]);if
   g.beginPath();g.moveTo(...n);g.lineTo(bx-y*h,by+x*h);g.lineTo(bx+y*h,by-x*h);g.fillStyle=c;g.fill()}
 function planes(){const tilt=()=>poly([T(0,-B),T(A,-B),T(A,B),T(0,B)],col.plane,.5),floor=()=>poly([F(0,-B),F(A,-B),F(A,B),F(0,B)],col.floor,.3);
   if(-K*ce*sa+se>0){floor();tilt()}else{tilt();floor()}
-  line([F(0,-B),F(0,B)],col.flat,6);
-  const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,2);
+  line([F(0,-B),F(0,B)],col.flat,3.5);
+  const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,1.6);
   g.beginPath();g.moveTo(m[0],m[1]-9);g.lineTo(m[0]-5.5,m[1]+2);g.lineTo(m[0]+5.5,m[1]+2);g.fillStyle=col.soft;g.fill();text('z',t,0,-22,col.soft)}
 const isSide=()=>S.el<1.5&&Math.abs(S.az)<1.5;
 function names(){const side=isSide();text('교선',side?F(0,0):lowest([F(0,-B),F(0,B)]),0,24,col.flat);text('접평면',T(A,0),0,-20,col.ink);
@@ -92,13 +92,13 @@ function draw(){if(!W||!col.ink)return;cam();g.clearRect(0,0,W,H);planes();
   const[a,b]=at(S.t),x=a*Math.min(1,S.w),y=b*Math.max(0,S.w-1),z=K*x,side=isSide(),done=S.w>=2;
   // 화살표 쪽으로만 간 자리와 실제로 간 자리의 높이가 같다는 것을 벽으로 보여준다
   if(S.w>1&&Math.abs(y)>.02)poly([F(x,0),F(x,y),T(x,y),T(x,0)],col.up,.13);
-  arrow(F(0,0),F(A*.93,0),col.up,2);
-  line([F(0,0),F(x,0)],col.up,6);
-  if(S.w>1)line([F(x,0),F(x,y)],col.flat,5);
-  if(z>.02&&S.w>1)line([F(x,0),T(x,0)],col.up,3,.6);
-  if(done)line([F(0,0),F(a,b)],col.ink,4);
-  if(z>.02)line([F(x,y),T(x,y)],col.up,8);
-  dot(F(0,0),7,col.ink,col.bg);dot(F(x,y),11,col.bg,col.ink);dot(T(x,y),6,col.up,col.bg);
+  arrow(F(0,0),F(A*.93,0),col.up,1.8);
+  line([F(0,0),F(x,0)],col.up,3.5);
+  if(S.w>1)line([F(x,0),F(x,y)],col.flat,3);
+  if(z>.02&&S.w>1)line([F(x,0),T(x,0)],col.up,1.8,.6);
+  if(done)line([F(0,0),F(a,b)],col.ink,2.5);
+  if(z>.02)line([F(x,y),T(x,y)],col.up,3.5);
+  dot(F(0,0),5.5,col.ink,col.bg);dot(F(x,y),8.5,col.bg,col.ink);dot(T(x,y),4.5,col.up,col.bg);
   names();
   if(!side)text('방향',F(A*.93,0),6,20,col.up);
   if(z>.3)text('z 변화',[x,y,z/2],y>=0||side?12:-12,0,col.up,y>=0||side?'left':'right');

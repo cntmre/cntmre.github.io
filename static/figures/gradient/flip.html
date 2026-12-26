@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>뒤집으면 포개진다</title>
+<meta name="claude:search" content="가장 가파른 방향의 벡터 크기가 1인 평면에서, x 쪽으로 1만큼 간 걸음이 만드는 삼각형을 뒤집으면 벡터의 끝에서 x축에 수선을 내린 삼각형과 포개지는 3D 그림. 평면이 가팔라지면 높이와 벡터와 수선의 발이 같은 비율로 늘어난다.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#2f3136);--ink:light-dark(#22303d,#eef1f4);--soft:light-dark(#5b6875,#b6bec7);--line:light-dark(#d5dbe1,#555b63);
+--floor:light-dark(#8696a6,#8593a1);--plane:light-dark(#f0b429,#f2c14e);--up:light-dark(#c9184a,#ff7096);--flat:light-dark(#1769c2,#74b8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;overflow-x:clip;word-break:keep-all}
+#stage{position:relative;flex:1 0 280px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.panel{padding:4px 16px 18px;display:grid;justify-items:center;gap:12px;text-align:center}
+#say{margin:0;font-size:clamp(18px,3vw,22px);font-weight:600;line-height:1.35;min-height:1.35em}
+.row{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+button{font:inherit;font-weight:500;font-size:15px;color:var(--ink);background:none;border:1px solid var(--line);border-radius:8px;min-height:44px;padding:6px 14px;cursor:pointer}
+#side{min-width:9em;border:1.5px solid var(--ink);border-radius:22px;font-weight:600}
+#side:hover{background:var(--ink);color:var(--bg)}
+button:hover{border-color:var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid var(--flat);outline-offset:2px}
+small{font-size:13px;color:var(--soft)}
+#side{min-width:9em}
+.row input{width:min(300px,70vw);accent-color:var(--ink);min-height:44px}
+label{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 14px;font-weight:600}
+#say i,button i{font-family:"Cambria Math",Georgia,serif}#say sub{font-size:.7em;line-height:0;padding-right:2px}
+#say{min-height:2.7em;display:grid;align-content:center}
+:root{--cx:light-dark(#0a7d5c,#4fd6a8);--cy:light-dark(#6a3fc4,#b79bff)}
+output{font-variant-numeric:tabular-nums}#say{min-height:3.4em}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="cv" role="img" aria-label="가장 가파른 방향의 벡터 크기가 1인 평면에서, x 쪽으로 1만큼 간 걸음이 만드는 삼각형을 뒤집으면 벡터의 끝에서 x축에 수선을 내린 삼각형과 포개지는 3D 그림. 평면이 가팔라지면 높이와 벡터와 수선의 발이 같은 비율로 늘어난다."></canvas></div>
+<div class="panel">
+<p id="say" aria-live="polite"></p>
+<div class="row" id="steps"><button data-n="1">① x 방향으로 1만큼</button><button data-n="2">② 뒤집는다</button><button data-n="3">③ 더 가파르게</button></div>
+<div class="row"><label><span>x축 돌리기</span><input id="phi" type="range" min="15" max="75" step="1" value="42"></label></div>
+<div class="row"><label><span>∇f의 크기 <output id="kv">1.0</output></span><input id="kk" type="range" min="1" max="2" step="0.01" value="1"></label></div>
+<button id="side">위에서 보기</button>
+<small>빈 곳을 끌면 그림이 회전합니다.</small>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),R=Math.PI/180;
+let K=1;const ONE=1.22,STEP=ONE,A=2.62,AP=1.3,B=1.95,ZC=.95,WU=4.8,HU=4.5,PA=.35,OPEN={az:62,el:30};
+// phi: x축과 ∇f 사이의 각, u: x 쪽으로 걸어간 정도, t: 삼각형이 뒤집힌 정도, k: ∇f의 크기
+let S={...OPEN,phi:42,u:1,t:0,k:1},n=1;
+let W=0,H=0,sc=1,drag=null,col={};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+
+// 블로그(같은 도메인)에 iframe으로 넣으면 부모 페이지의 밝은/어두운 모드를 따라간다
+try{const p=parent!==window&&parent.document.documentElement;
+  if(p){const sync=()=>{const v=parent.getComputedStyle(p).getPropertyValue('--card-background').trim();if(v)document.documentElement.style.setProperty('--bg',v);if(p.dataset.scheme)document.documentElement.dataset.theme=p.dataset.scheme;theme()};
+    const schemeWatch=new MutationObserver(sync);schemeWatch.observe(p,{attributes:true,attributeFilter:['data-scheme']});addEventListener('load',sync)}}catch(e){}
+function theme(){const e=document.createElement('i');document.body.append(e);
+  for(const k of['bg','ink','soft','line','floor','plane','up','flat','cx','cy']){e.style.color=`var(--${k})`;col[k]=getComputedStyle(e).color}e.remove();draw()}
+
+let ca,sa,ce,se;
+function cam(){ca=Math.cos(S.az*R);sa=Math.sin(S.az*R);ce=Math.cos(S.el*R);se=Math.sin(S.el*R)}
+// 카메라 방향 (a,b,z) = (ce·sa, -ce·ca, se)
+const P=([a,b,z])=>{a-=A/2;z-=ZC;return[W/2+sc*(ca*a+sa*b),H/2-sc*(-se*sa*a+se*ca*b+ce*z)]};
+const F=(a,b)=>[a,b,0],T=(a,b)=>[a,b,K*a],at=t=>[STEP*Math.cos(t*R),STEP*Math.sin(t*R)];
+
+const path=(ps,c)=>{g.beginPath();ps.forEach((p,i)=>{const q=P(p);i?g.lineTo(...q):g.moveTo(...q)});c&&g.closePath()};
+function line(ps,c,w,al=1,dash=[]){path(ps);g.globalAlpha=al;g.strokeStyle=c;g.lineWidth=w;g.lineCap=dash.length?'butt':'round';g.setLineDash(dash);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function poly(ps,c,al){path(ps,1);g.lineJoin='round';g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1;g.strokeStyle=c;g.lineWidth=1.8;g.stroke()}
+function dot(p,r,c,ring){const q=P(p);g.beginPath();g.arc(...q,r,0,7);g.fillStyle=c;g.fill();g.lineWidth=2;g.strokeStyle=ring;g.stroke()}
+function text(s,p,dx,dy,c,al='center'){const q=P(p);g.font='600 15px "IBM Plex Sans KR",sans-serif';g.textAlign=al;g.textBaseline='middle';
+  const w=g.measureText(s).width,o=al=='left'?0:al=='right'?w:w/2,x=Math.min(Math.max(q[0]+dx,o+8),W-w+o-8),y=Math.min(Math.max(q[1]+dy,12),H-12);
+  g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.strokeText(s,x,y);g.fillStyle=c;g.fillText(s,x,y)}
+const lowest=ps=>ps.sort((m,n)=>P(n)[1]-P(m)[1])[0];
+// 화살촉의 끝이 정확히 q에 닿는다 (길이를 막대와 비교해야 하므로)
+function arrow(p,q,c,w){const m=P(p),n=P(q),d=Math.hypot(n[0]-m[0],n[1]-m[1]);if(d<6)return;
+  const x=(n[0]-m[0])/d,y=(n[1]-m[1])/d,k=Math.min(d,w*2+8),h=k*.55,bx=n[0]-x*k,by=n[1]-y*k;
+  g.beginPath();g.moveTo(...m);g.lineTo(bx+x,by+y);g.strokeStyle=c;g.lineWidth=w;g.lineCap='butt';g.stroke();
+  g.beginPath();g.moveTo(...n);g.lineTo(bx-y*h,by+x*h);g.lineTo(bx+y*h,by-x*h);g.fillStyle=c;g.fill()}
+function planes(){const tilt=()=>isSide()||poly([T(0,-B),T(AP,-B),T(AP,B),T(0,B)],col.plane,PA),floor=()=>poly([F(0,-B),F(A,-B),F(A,B),F(0,B)],col.floor,.3);
+  if(-K*ce*sa+se>0){floor();tilt()}else{tilt();floor()}
+  line([F(0,-B),F(0,B)],col.flat,3.5);
+  if(isSide())return;const q=[0,-B,0],t=[0,-B,1.5],m=P(t);line([q,t],col.soft,1.6);
+  g.beginPath();g.moveTo(m[0],m[1]-9);g.lineTo(m[0]-5.5,m[1]+2);g.lineTo(m[0]+5.5,m[1]+2);g.fillStyle=col.soft;g.fill();text('z',t,0,-22,col.soft)}
+const isSide=()=>S.el>80;
+function names(){const side=isSide();text('교선',side?F(0,-B):lowest([F(0,-B),F(0,B)]),0,24,col.flat);if(!side)text('접평면',T(AP,0),0,-20,col.ink);
+  text('xy평면',side?F(A,-B*.75):lowest([F(A,-B),F(A,B)]),0,side?24:18,col.soft);$('side').textContent=side?'비스듬히 보기':'위에서 보기'}
+const anims={};
+function stop(k){cancelAnimationFrame(anims[k]);anims[k]=0}
+function go(key,to,ms,ease=1){stop(key);const from={},t0=performance.now();for(const k in to)from[k]=S[k];if(calm.matches)ms=0;
+  const f=n=>{const u=ms?Math.min(1,Math.max(0,(n-t0)/ms)):1,e=ease?u*u*(3-2*u):u;for(const k in to)S[k]=u<1?from[k]+(to[k]-from[k])*e:to[k];
+    if(u<1)anims[key]=requestAnimationFrame(f);draw()};f(t0)}
+$('side').onclick=()=>{const back=isSide();S.az=((S.az+180)%360+360)%360-180;go('cam',back?OPEN:{az:90,el:89.9},1100)};
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+function turn(x,y){S.az=drag.az+(x-drag.x)*.4;S.el=Math.min(75,Math.max(0,drag.el+(y-drag.y)*.3));if(Math.abs(S.az)<4&&S.el<4)S.az=S.el=0}
+cv.onpointerup=cv.onpointercancel=()=>{drag=null;cv.style.cursor='grab';draw()};
+function sub(s,p,dx,dy,c){const q=P(p),x=q[0]+dx,y=q[1]+dy;g.textBaseline='middle';g.textAlign='left';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.fillStyle=c;
+  for(const k of['strokeText','fillText']){g.font='italic 700 20px Georgia,serif';g[k]('f',x-7,y);g.font='italic 700 14px Georgia,serif';g[k](s,x+1,y+6)}}
+
+const to=(t,r=1)=>[ONE*r*Math.cos(t*R),ONE*r*Math.sin(t*R)];
+const FX='<i>f<sub>x</sub></i>',FY='<i>f<sub>y</sub></i>';
+function away(p,d){const m=P(F(0,0)),n=P(p),l=Math.hypot(n[0]-m[0],n[1]-m[1])||1;return[(n[0]-m[0])/l*d,(n[1]-m[1])/l*d]}
+function axes(phi,q=.18,len=1.72){for(const[s,t]of[['x',-phi],['y',90-phi]]){const e=F(...to(t,len));arrow(F(0,0),e,col.soft,1.6);const w=away(e,13);if(Math.abs(t)<9){w[0]-=26;w[1]-=16}if(t<-60&&t>-86){w[0]=8;w[1]=16}text(s,e,...w,col.soft)}
+  const u=to(-phi,q),v=to(90-phi,q);line([F(...u),F(u[0]+v[0],u[1]+v[1]),F(...v)],col.ink,1.5)}
+function faint(al,f){g.globalAlpha=1;if(al>=1)return f();const c={...col};const mix=k=>{const n=s=>s.match(/[\d.]+/g).map(Number),a=n(c[k]),b=n(c.bg);return`rgb(${[0,1,2].map(i=>Math.round(b[i]+(a[i]-b[i])*al))})`};for(const k of['cx','cy'])col[k]=mix(k);f();Object.assign(col,c)}
+function tex(s,p,dx,dy,c){const runs=s.match(/_.|sin|cos|[^_]/g).map(t=>t[0]=='_'?[t[1],'italic 700 13px Georgia,serif',5]:/sin|cos|[01=|]/.test(t)?[t,'700 17px Georgia,serif',0]:t=='∇'?[t,'700 16px "IBM Plex Sans KR",sans-serif',0]:[t,'italic 700 18px Georgia,serif',0]);
+  let w=0;for(const r of runs){g.font=r[1];r.push(g.measureText(r[0]).width+(r[0]=='f'&&s.includes('f|')?3:0));w+=r[3]}
+  const q=P(p),x0=Math.min(Math.max(q[0]+dx-w/2,6),W-w-6),y=q[1]+dy;g.textAlign='left';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=5;g.strokeStyle=col.bg;g.fillStyle=c;
+  for(const k of['strokeText','fillText']){let x=x0;for(const r of runs){g.font=r[1];g[k](r[0],x,y+r[2]);x+=r[3]}}}
+const mid=(p,q,k=.5)=>[0,1,2].map(i=>p[i]+(q[i]-p[i])*k),sm=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+const SAY={1:['평면이 45°로 기울어 있으니','<i>∇f</i> 방향으로 간 거리가 곧 높이다'],2:['두 삼각형은 빗변이 1로 같고 각도도 같으니','뒤집으면 딱 포개진다'],3:['']};
+function fill(ps,c,al){path(ps,1);g.globalAlpha=al;g.fillStyle=c;g.fill();g.globalAlpha=1}
+function square(e,p,r,q=.15){const c=d=>[q*Math.cos(d*R),q*Math.sin(d*R)],m=c(p),k=c(r);line([F(e[0]+m[0],e[1]+m[1]),F(e[0]+m[0]+k[0],e[1]+m[1]+k[1]),F(e[0]+k[0],e[1]+k[1])],col.ink,1.4)}
+function draw(){if(!W||!col.ink)return;K=S.k;cam();g.clearRect(0,0,W,H);planes();
+  const f=S.phi,C=Math.cos(f*R),O=F(0,0),{u,t}=S,top=isSide(),[a,b]=to(-f,u),E=F(a,b),M=F(a,0),foot=F(...to(-f,K*C)),tip=F(K*ONE,0);
+  // 반지름이 1인 원: 끝까지 그대로 남아 길이의 기준이 된다
+  const ring=[],one=F(ONE,0),f1=F(...to(-f,C));for(let d=-90;d<=90;d+=3)ring.push(F(...to(d)));fill(ring,col.ink,.06);line(ring,col.ink,1.5,.8,[5,4]);
+  text('반지름 1',F(...to(74)),36,6,col.ink);
+  const ax=F(...to(-f,Math.max(1.6,K*C+.25)));arrow(O,ax,col.soft,1.4);text('x',ax,...away(ax,13),col.soft);
+  arrow(O,tip,col.up,3);
+  if(n<3){fill([O,E,M],col.cx,t>0?.1:.2);line([O,E],col.ink,3);line([E,M],col.soft,1.6,1,[5,4]);line([O,M],col.cx,3);if(u>.95)square([a,0],180,-90);
+    if(u>.95&&t<=0){tex('1',mid(O,E,.6),top?-14:12,top?-4:3,col.ink)}}
+  // 교선의 왼쪽 끝에서 두 평면이 벌어진 각. 크기가 1이면 특수각 45°다
+  if(!top){const r=.5,w=Math.atan(K),q=[F(0,-B)];for(let i=0;i<=20;i++)q.push([r*Math.cos(w*i/20),-B,r*Math.sin(w*i/20)]);fill(q,col.ink,.16);line(q.slice(1),col.ink,1.8);
+    const h=Math.round(w/R);text(h+'°',[r*1.05*Math.cos(w*.35),-B,r*1.05*Math.sin(w*.35)],22,2,col.ink)}
+  // ∇f의 막대: 교선에서 수직으로 1을 간 원 위의 점에서 올라간 높이가 ∇f의 크기다. 모든 단계에 남는다
+  square(O,0,90,.16);
+  if(!top){line([O,T(ONE,0)],col.up,1.3,.6,[4,4]);line([one,T(ONE,0)],col.up,3);dot(T(ONE,0),4.5,col.up,col.bg);text(n<3?'∇f의 크기 = 1':'∇f의 크기',mid(one,T(ONE,0),n<3?.86:.72),n<3?56:44,0,col.up)}
+  // 막대: x 쪽으로 1을 간 곳의 높이
+  if(!top&&a>.02){line([O,T(a,b)],col.cx,1.3,.6,[4,4]);line([E,T(a,b)],col.cx,3);dot(T(a,b),4.5,col.cx,col.bg);if(u>.95)n<3?text('높이',mid(E,T(a,b),.62),-24,0,col.cx):tex('f_x',mid(E,T(a,b),.62),-20,0,col.cx)}
+  // 각을 반으로 나누는 선을 축으로 삼각형을 뒤집는다. 바닥에 묻히지 않게 살짝 들어 올린다
+  if(n==2&&t>0){const h=-f/2*R,dx=Math.cos(h),dy=Math.sin(h),w=Math.PI*sm(t),up=ONE*Math.sin(f/2*R)*Math.sin(w);
+    const rot=p=>{const l=p[0]*dx+p[1]*dy,s=-p[0]*dy+p[1]*dx;return[l*dx-s*dy*Math.cos(w),l*dy+s*dx*Math.cos(w),up+s*Math.sin(w)]},o=rot(O),e=rot(E),m=rot(M);
+    fill([o,e,m],col.cx,.38);line([e,m],col.soft,1.8,1,[5,4]);line([o,e],col.ink,3);line([O,M],col.cx,3);line([o,m],col.cx,3);
+    if(t>=1){square(foot,180-f,90-f);text('= 높이',mid(O,foot,.55),-34,-6,col.cx)}}
+  if(n==2&&top)text('= 높이',mid(O,M,.55),27,0,col.cx)
+  if(n==3){fill([O,tip,foot],col.cx,.17);fill([O,one,f1],col.cx,.3);line([one,f1],col.soft,1.6,1,[5,4]);line([tip,foot],col.soft,1.6,1,[5,4]);
+    arrow(O,tip,col.up,3);line([O,foot],col.cx,3);square(foot,180-f,90-f);if(K>1.12)square(f1,180-f,90-f);
+    // 크기가 1일 때의 자리: ∇f와 fx와 높이가 모두 여기서 출발한다
+    dot(one,4.5,col.bg,col.up);dot(f1,4.5,col.bg,col.cx);if(!top){dot([a,b,ONE*C],4.5,col.bg,col.cx);dot([ONE,0,ONE],4.5,col.bg,col.up)}
+    tex('f_x',mid(O,foot,.76),-20,-1,col.cx)}
+  else dot(one,4.5,col.bg,col.up);
+  dot(O,5.5,col.ink,col.bg);if(u>.02)dot(E,4.5,col.bg,col.ink);names();tex('∇f',tip,...away(tip,17),col.up);
+  // ∇f의 시작부터 끝까지를 점선 호로 감싸 길이가 1임을 나타낸다
+  if(n<3){const px=Math.abs(P(F(0,1))[0]-P(O)[0]),h=top?Math.max(.58,Math.min(.92,62/px)):.58,q=[]; // 좁은 화면에서는 '= 높이' 글씨를 피해 더 크게 감싼다
+    for(let i=0;i<=30;i++){const w=Math.PI*i/30;q.push(F(ONE/2*(1-Math.cos(w)),h*Math.sin(w)))}line(q,col.up,1.5,.9,[2,4]);tex('1',F(ONE/2,h),0,0,col.up)}
+  for(const b of document.querySelectorAll('#steps button'))b.setAttribute('aria-pressed',b.dataset.n==n);
+  if($('say').dataset.k!=n){$('say').dataset.k=n;$('say').innerHTML=SAY[n].map(t=>`<span>${t}</span>`).join('')}
+  const kt=K.toFixed(1);if($('kv').textContent!=kt)$('kv').textContent=kt;$('kk').value=K;
+  if(n==3&&$('say').dataset.m!=kt){$('say').dataset.m=kt;$('say').innerHTML=`<span><i>∇f</i>의 크기가 ${kt}배가 되면</span><span><i>f<sub>x</sub></i>의 크기도 똑같이 ${kt}배가 된다</span>`}if(n<3)$('say').dataset.m=''}
+let later=0;
+document.querySelectorAll('#steps button').forEach(b=>b.onclick=()=>{n=+b.dataset.n;for(const k of['u','t','k'])stop(k);S.u=n>1?1:0;S.t=n>2?1:0;S.k=1;clearTimeout(later);S.az=((S.az+180)%360+360)%360-180;go('cam',n==2?{az:90,el:89.9}:OPEN,900);n==1?go('u',{u:1},1200):later=setTimeout(()=>n==2?go('t',{t:1},2000,0):go('k',{k:2},2400),calm.matches?0:n==2?1900:1000)});
+$('phi').oninput=e=>{S.phi=+e.target.value;draw()};
+$('kk').oninput=e=>{const val=+e.target.value,flat=n==2;clearTimeout(later);for(const k of['u','t','k'])stop(k);n=3;S.u=S.t=1;S.k=val;draw();if(flat){S.az=((S.az+180)%360+360)%360-180;go('cam',OPEN,900)}};
+
+cv.onpointerdown=e=>{const[x,y]=pos(e);drag={x,y,az:S.az,el:S.el};stop('cam');cv.setPointerCapture(e.pointerId);cv.style.cursor='grabbing'};
+cv.onpointermove=e=>{if(!drag)return;turn(...pos(e));draw()};
+
+function size(){const r=$('stage').getBoundingClientRect(),d=Math.min(3,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;g.setTransform(d,0,0,d,0,0);sc=Math.min(W/WU,H/HU);draw()}
+const sizeWatch=new ResizeObserver(size);sizeWatch.observe($('stage'));
+const themeWatch=new MutationObserver(theme);themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+document.fonts&&document.fonts.ready.then(draw);
+theme();size();
+}
+</script>
+</body>
+</html>
